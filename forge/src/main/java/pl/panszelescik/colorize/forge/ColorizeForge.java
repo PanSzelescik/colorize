@@ -14,11 +14,16 @@ public class ColorizeForge {
 
     public ColorizeForge(FMLJavaModLoadingContext modLoadingContext) {
         PlayerInteractEvent.RightClickBlock.BUS.addListener(this::onRightClickBlock);
+        PlayerInteractEvent.EntityInteractSpecific.BUS.addListener(this::onEntityInteract);
 
         modLoadingContext.registerConfig(ModConfig.Type.COMMON, ColorizeForgeConfig.SPEC);
     }
 
     private boolean onRightClickBlock(@NotNull PlayerInteractEvent.RightClickBlock event) {
         return this.handler.handle(event.getEntity(), event.getLevel(), event.getHand(), event.getPos());
+    }
+
+    private boolean onEntityInteract(@NotNull PlayerInteractEvent.EntityInteractSpecific event) {
+        return this.handler.handleEntity(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
     }
 }

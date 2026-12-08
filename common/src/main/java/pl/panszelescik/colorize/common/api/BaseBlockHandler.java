@@ -2,10 +2,6 @@ package pl.panszelescik.colorize.common.api;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -20,13 +16,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-public abstract class BaseBlockHandler {
+public abstract class BaseBlockHandler extends BaseHandler {
 
-    private final String key;
     private final Object2ObjectMap<RightClicker, Block> blocks;
 
     protected BaseBlockHandler(@NotNull String key, @NotNull Object2ObjectMap<RightClicker, Block> blocks) {
-        this.key = key;
+        super(key);
         this.blocks = blocks;
     }
 
@@ -42,22 +37,6 @@ public abstract class BaseBlockHandler {
                 .filter(e -> e.getKey().canUse(stack))
                 .findFirst()
                 .map(Map.Entry::getValue);
-    }
-
-    protected boolean isDisabled() {
-        return !ColorizeEventHandler.CONFIG.getBoolean("handlers." + key);
-    }
-
-    protected boolean requireSneaking() {
-        return ColorizeEventHandler.CONFIG.getBoolean("sneaking." + key);
-    }
-
-    protected boolean consumeItem() {
-        return ColorizeEventHandler.CONFIG.getBoolean("consume." + key);
-    }
-
-    protected @NotNull Optional<Holder<SoundEvent>> getSound() {
-        return SoundEvents.STONE.hitSound();
     }
 
     public boolean handle(@NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull ItemStack stack, @NotNull Player player) {
@@ -77,12 +56,7 @@ public abstract class BaseBlockHandler {
 
         var result = this.replace(level, pos, state, stack, newBlock.get().withPropertiesOf(state), player);
         if (result) {
-            if (this.consumeItem()) {
-                stack.shrink(1);
-            }
-            if (!level.isClientSide()) {
-                this.getSound().ifPresent(sound -> level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound, SoundSource.BLOCKS, 1f, 1f));
-            }
+            this.onColorized(level, stack, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
         }
 
         return result;

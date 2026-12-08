@@ -20,6 +20,7 @@ public interface ColorizeConfig {
             "Carpet",
             "Concrete",
             "Concrete Powder",
+            "Cushion",
             "Glazed Terracotta",
             "Shulker Box",
             "Stained Glass",

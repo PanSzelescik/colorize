@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -20,6 +21,7 @@ public abstract class ColorizeEventHandler {
     public static ColorizeEventHandler INSTANCE;
     public static ColorizeConfig CONFIG;
     private final ObjectImmutableList<BaseBlockHandler> handlers;
+    private final ObjectImmutableList<BaseEntityHandler<?>> entityHandlers;
 
     public ColorizeEventHandler(@NotNull ColorizeConfig config) {
         INSTANCE = this;
@@ -52,6 +54,10 @@ public abstract class ColorizeEventHandler {
                 new MossyStoneBrickStairsHandler(),
                 new MossyStoneBrickWallHandler()
         );
+
+        this.entityHandlers = ObjectImmutableList.of(
+                new CushionEntityHandler()
+        );
     }
 
     public boolean handle(@NotNull Player player, @NotNull Level level, @NotNull InteractionHand hand, @NotNull BlockPos pos) {
@@ -62,15 +68,22 @@ public abstract class ColorizeEventHandler {
         var stack = player.getItemInHand(hand);
         var state = level.getBlockState(pos);
         for (var handler : handlers) {
-            if (handler.isDisabled()) {
-                continue;
+            if (handler.canHandle(player) && handler.handle(level, pos, state, stack, player)) {
+                return true;
             }
+        }
 
-            if (handler.requireSneaking() && !player.isShiftKeyDown()) {
-                continue;
-            }
+        return false;
+    }
 
-            if (handler.handle(level, pos, state, stack, player)) {
+    public boolean handleEntity(@NotNull Player player, @NotNull Level level, @NotNull InteractionHand hand, @NotNull Entity entity) {
+        if (this.isForge() && level.isClientSide()) {
+            return false;
+        }
+
+        var stack = player.getItemInHand(hand);
+        for (var handler : entityHandlers) {
+            if (handler.canHandle(player) && handler.handle(level, entity, stack, player)) {
                 return true;
             }
         }
