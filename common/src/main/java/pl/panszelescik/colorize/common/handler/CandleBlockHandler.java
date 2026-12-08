@@ -1,6 +1,7 @@
 package pl.panszelescik.colorize.common.handler;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.block.Block;
@@ -11,6 +12,8 @@ import pl.panszelescik.colorize.common.api.Colors;
 import pl.panszelescik.colorize.common.api.RightClicker;
 import pl.panszelescik.colorize.common.api.RightClicker2BlockMap;
 
+import java.util.Optional;
+
 public class CandleBlockHandler extends BaseBlockHandler {
 
     public CandleBlockHandler() {
@@ -18,8 +21,8 @@ public class CandleBlockHandler extends BaseBlockHandler {
     }
 
     @Override
-    protected @NotNull SoundEvent getSound() {
-        return SoundEvents.CANDLE_HIT;
+    protected @NotNull Optional<Holder<SoundEvent>> getSound() {
+        return SoundEvents.CANDLE.hitSound();
     }
 
     private static final Object2ObjectMap<RightClicker, Block> CANDLES;

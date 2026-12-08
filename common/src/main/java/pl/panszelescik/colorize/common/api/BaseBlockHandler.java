@@ -2,6 +2,7 @@ package pl.panszelescik.colorize.common.api;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -55,8 +56,8 @@ public abstract class BaseBlockHandler {
         return ColorizeEventHandler.CONFIG.getBoolean("consume." + key);
     }
 
-    protected @NotNull SoundEvent getSound() {
-        return SoundEvents.STONE_HIT;
+    protected @NotNull Optional<Holder<SoundEvent>> getSound() {
+        return SoundEvents.STONE.hitSound();
     }
 
     public boolean handle(@NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull ItemStack stack, @NotNull Player player) {
@@ -80,7 +81,7 @@ public abstract class BaseBlockHandler {
                 stack.shrink(1);
             }
             if (!level.isClientSide()) {
-                level.playSound(null, pos, this.getSound(), SoundSource.BLOCKS, 1f, 1f);
+                this.getSound().ifPresent(sound -> level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound, SoundSource.BLOCKS, 1f, 1f));
             }
         }
 
