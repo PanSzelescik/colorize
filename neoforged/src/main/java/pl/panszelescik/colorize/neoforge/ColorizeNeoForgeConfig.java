@@ -4,7 +4,6 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import pl.panszelescik.colorize.common.api.ColorizeConfig;
 
@@ -78,7 +77,7 @@ public class ColorizeNeoForgeConfig implements ColorizeConfig {
     public static final ModConfigSpec SPEC;
 
     static {
-        final Pair<ColorizeNeoForgeConfig, ModConfigSpec> specPair = new ModConfigSpec.Builder().configure(ColorizeNeoForgeConfig::new);
+        var specPair = new ModConfigSpec.Builder().configure(ColorizeNeoForgeConfig::new);
         SPEC = specPair.getRight();
         CONFIG = specPair.getLeft();
     }

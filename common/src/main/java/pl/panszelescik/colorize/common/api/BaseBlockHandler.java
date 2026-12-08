@@ -1,9 +1,11 @@
 package pl.panszelescik.colorize.common.api;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
-import net.minecraft.stats.Stats;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -12,83 +14,74 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import org.jetbrains.annotations.NotNull;
 import pl.panszelescik.colorize.common.recipes.ColorizeRecipe;
 
-import java.util.Map;
+import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 
-public abstract class BaseBlockHandler extends BaseHandler {
+public class BaseBlockHandler extends BaseHandler {
 
-    private final Object2ObjectMap<RightClicker, Block> blocks;
+    private final BlockMappings mappings;
+    private final boolean showRecipes;
 
-    protected BaseBlockHandler(@NotNull String key, @NotNull Object2ObjectMap<RightClicker, Block> blocks) {
-        super(key);
-        this.blocks = blocks;
+    public BaseBlockHandler(@NotNull ColorizeConfig config, @NotNull String key, @NotNull Optional<Holder<SoundEvent>> sound, @NotNull BlockMappings mappings) {
+        this(config, key, sound, mappings, true);
     }
 
-    protected @NotNull Optional<Block> getOldBlock(@NotNull BlockState state) {
-        var block = state.getBlock();
-        return this.blocks.containsValue(block) ? Optional.of(block) : Optional.empty();
+    public BaseBlockHandler(@NotNull ColorizeConfig config, @NotNull String key, @NotNull Optional<Holder<SoundEvent>> sound, @NotNull BlockMappings mappings, boolean showRecipes) {
+        super(config, key, sound);
+        this.mappings = mappings;
+        this.showRecipes = showRecipes;
     }
 
-    protected @NotNull Optional<Block> getNewBlock(@NotNull ItemStack stack) {
-        return this.blocks
-                .object2ObjectEntrySet()
-                .stream()
-                .filter(e -> e.getKey().canUse(stack))
-                .findFirst()
-                .map(Map.Entry::getValue);
+    public @NotNull BlockMappings getMappings() {
+        return this.mappings;
     }
 
-    public boolean handle(@NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull ItemStack stack, @NotNull Player player) {
-        var oldBlock = this.getOldBlock(state);
-        if (oldBlock.isEmpty()) {
+    public boolean handle(@NotNull ColorizeEventHandler events, @NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull ItemStack stack, @NotNull Player player) {
+        var newBlock = this.mappings.getTarget(stack, events);
+        if (newBlock == null || state.is(newBlock)) {
             return false;
         }
 
-        var newBlock = this.getNewBlock(stack);
-        if (newBlock.isEmpty()) {
+        if (!this.replace(level, pos, state, newBlock.withPropertiesOf(state), player)) {
             return false;
         }
 
-        if (oldBlock.equals(newBlock)) {
-            return false;
-        }
-
-        var result = this.replace(level, pos, state, stack, newBlock.get().withPropertiesOf(state), player);
-        if (result) {
-            this.onColorized(level, stack, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-        }
-
-        return result;
-    }
-
-    protected boolean replace(@NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull ItemStack stack, @NotNull BlockState newState, @NotNull Player player) {
-        level.setBlockAndUpdate(pos, newState);
         level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
-
-        player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
-
+        this.onColorized(level, stack, player, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
         return true;
     }
 
-    public @NotNull Stream<ColorizeRecipe> getRecipes() {
-        return this.isDisabled() ? Stream.empty() : this.blocks
-                .object2ObjectEntrySet()
-                .stream()
-                .filter(e -> !e.getKey().isEmpty())
-                .map(entry -> {
-                    var block = entry.getValue();
-                    var result = new ItemStack(block);
-                    var item = entry.getKey().asStackList();
-                    var validBlocks = this.blocks
-                            .object2ObjectEntrySet()
-                            .stream()
-                            .filter(e -> e.getValue() != block)
-                            .map(Map.Entry::getValue)
-                            .map(ItemStack::new)
-                            .toList();
+    protected boolean replace(@NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull BlockState newState, @NotNull Player player) {
+        return level.setBlockAndUpdate(pos, newState);
+    }
 
-                    return new ColorizeRecipe(validBlocks, item, result, this.requireSneaking(), this.consumeItem());
-                });
+    public void collectRecipes(@NotNull ColorizeEventHandler events, @NotNull List<ColorizeRecipe> out) {
+        if (!this.showRecipes || !this.isEnabled()) {
+            return;
+        }
+
+        var byColor = this.mappings.byColor();
+        for (var color : DyeColor.values()) {
+            var block = byColor.get(color);
+            if (block != null) {
+                out.add(this.createRecipe(events.getColorItemStacks(color), block));
+            }
+        }
+
+        for (var entry : this.mappings.byItem().reference2ObjectEntrySet()) {
+            out.add(this.createRecipe(List.of(new ItemStack(entry.getKey())), entry.getValue()));
+        }
+    }
+
+    private @NotNull ColorizeRecipe createRecipe(@NotNull List<ItemStack> triggers, @NotNull Block result) {
+        var blocks = this.mappings.blocks();
+        var validBlocks = new ObjectArrayList<ItemStack>(blocks.size() - 1);
+        for (var block : blocks) {
+            if (block != result) {
+                validBlocks.add(new ItemStack(block));
+            }
+        }
+
+        return new ColorizeRecipe(validBlocks, triggers, new ItemStack(result), this.requireSneaking(), this.consumeItem());
     }
 }

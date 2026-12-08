@@ -2,50 +2,57 @@ package pl.panszelescik.colorize.common.api;
 
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
-
 public abstract class BaseHandler {
 
-    private final String key;
+    private final ColorizeConfig config;
+    private final String handlerKey;
+    private final String sneakingKey;
+    private final String consumeKey;
+    private final @Nullable Holder<SoundEvent> sound;
 
-    protected BaseHandler(@NotNull String key) {
-        this.key = key;
+    protected BaseHandler(@NotNull ColorizeConfig config, @NotNull String key, @NotNull Optional<Holder<SoundEvent>> sound) {
+        this.config = config;
+        this.handlerKey = "handlers." + key;
+        this.sneakingKey = "sneaking." + key;
+        this.consumeKey = "consume." + key;
+        this.sound = sound.orElse(null);
     }
 
-    protected boolean isDisabled() {
-        return !ColorizeEventHandler.CONFIG.getBoolean("handlers." + key);
+    public boolean isEnabled() {
+        return this.config.getBoolean(this.handlerKey);
     }
 
-    protected boolean requireSneaking() {
-        return ColorizeEventHandler.CONFIG.getBoolean("sneaking." + key);
+    public boolean requireSneaking() {
+        return this.config.getBoolean(this.sneakingKey);
     }
 
-    protected boolean consumeItem() {
-        return ColorizeEventHandler.CONFIG.getBoolean("consume." + key);
+    public boolean consumeItem() {
+        return this.config.getBoolean(this.consumeKey);
     }
 
-    protected @NotNull Optional<Holder<SoundEvent>> getSound() {
-        return SoundEvents.STONE.hitSound();
+    public boolean canHandle(@NotNull Player player) {
+        return this.isEnabled() && (!this.requireSneaking() || player.isShiftKeyDown());
     }
 
-    protected boolean canHandle(@NotNull Player player) {
-        return !this.isDisabled() && (!this.requireSneaking() || player.isShiftKeyDown());
-    }
+    protected void onColorized(@NotNull Level level, @NotNull ItemStack stack, @NotNull Player player, double x, double y, double z) {
+        player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
 
-    protected void onColorized(@NotNull Level level, @NotNull ItemStack stack, double x, double y, double z) {
         if (this.consumeItem()) {
-            stack.shrink(1);
+            stack.consume(1, player);
         }
-        if (!level.isClientSide()) {
-            this.getSound().ifPresent(sound -> level.playSound(null, x, y, z, sound, SoundSource.BLOCKS, 1f, 1f));
+
+        if (this.sound != null && !level.isClientSide()) {
+            level.playSound(null, x, y, z, this.sound, SoundSource.BLOCKS, 1f, 1f);
         }
     }
 }

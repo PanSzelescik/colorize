@@ -4,7 +4,6 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraftforge.common.ForgeConfigSpec;
-import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import pl.panszelescik.colorize.common.api.ColorizeConfig;
 
@@ -78,7 +77,7 @@ public class ColorizeForgeConfig implements ColorizeConfig {
     public static final ForgeConfigSpec SPEC;
 
     static {
-        final Pair<ColorizeForgeConfig, ForgeConfigSpec> specPair = new ForgeConfigSpec.Builder().configure(ColorizeForgeConfig::new);
+        var specPair = new ForgeConfigSpec.Builder().configure(ColorizeForgeConfig::new);
         SPEC = specPair.getRight();
         CONFIG = specPair.getLeft();
     }

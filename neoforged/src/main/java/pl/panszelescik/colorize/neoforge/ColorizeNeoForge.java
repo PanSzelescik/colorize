@@ -23,6 +23,7 @@ public class ColorizeNeoForge {
 
     private void onRightClickBlock(@NotNull PlayerInteractEvent.RightClickBlock event) {
         if (this.handler.handle(event.getEntity(), event.getLevel(), event.getHand(), event.getPos())) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
         }
     }

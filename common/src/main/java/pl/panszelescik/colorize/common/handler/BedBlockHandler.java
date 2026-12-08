@@ -1,10 +1,8 @@
 package pl.panszelescik.colorize.common.handler;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.stats.Stats;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -13,50 +11,30 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.gameevent.GameEvent;
 import org.jetbrains.annotations.NotNull;
-import pl.panszelescik.colorize.common.api.Colors;
-import pl.panszelescik.colorize.common.api.RightClicker;
-import pl.panszelescik.colorize.common.api.RightClicker2BlockMap;
-import pl.panszelescik.colorize.common.api.handler.WoollyBlockHandler;
+import pl.panszelescik.colorize.common.api.BaseBlockHandler;
+import pl.panszelescik.colorize.common.api.BlockMappings;
+import pl.panszelescik.colorize.common.api.ColorizeConfig;
 
-public class BedBlockHandler extends WoollyBlockHandler {
+public class BedBlockHandler extends BaseBlockHandler {
 
-    public BedBlockHandler() {
-        super("bed", BEDS);
+    private static final int FLAGS = Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE;
+
+    public BedBlockHandler(@NotNull ColorizeConfig config) {
+        super(config, "bed", SoundEvents.WOOL.hitSound(), BlockMappings.builder().colors(Blocks.BED).build());
     }
 
     @Override
-    public boolean replace(@NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull ItemStack stack, @NotNull BlockState newState, @NotNull Player player) {
-        var part = state.getValue(BedBlock.PART);
-        var direction = state.getValue(BedBlock.FACING);
-        var pos2 = pos.relative(part == BedPart.FOOT ? direction : direction.getOpposite());
+    protected boolean replace(@NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull BlockState newState, @NotNull Player player) {
+        var facing = state.getValue(BedBlock.FACING);
+        var otherPos = pos.relative(state.getValue(BedBlock.PART) == BedPart.FOOT ? facing : facing.getOpposite());
+        var otherState = level.getBlockState(otherPos);
+        if (!otherState.is(state.getBlock())) {
+            return false;
+        }
 
-        var footPos = part == BedPart.FOOT ? pos : pos2;
-        var headPos = part == BedPart.FOOT ? pos2 : pos;
-
-        var footBlockState = level.getBlockState(footPos);
-        var headBlockState = level.getBlockState(headPos);
-
-        level.removeBlock(headPos, false);
-        level.removeBlock(footPos, false);
-
-        level.setBlock(footPos, newState.getBlock().withPropertiesOf(footBlockState), 0);
-        level.setBlock(headPos, newState.getBlock().withPropertiesOf(headBlockState), 0);
-
-        level.gameEvent(player, GameEvent.BLOCK_CHANGE, headPos);
-        level.gameEvent(player, GameEvent.BLOCK_CHANGE, footPos);
-
-        player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
-
+        level.setBlock(otherPos, newState.getBlock().withPropertiesOf(otherState), FLAGS);
+        level.setBlock(pos, newState, FLAGS);
+        level.gameEvent(player, GameEvent.BLOCK_CHANGE, otherPos);
         return true;
-    }
-
-    private static final Object2ObjectMap<RightClicker, Block> BEDS;
-
-    static {
-        var map = new RightClicker2BlockMap(16);
-
-        map.putColors(Blocks.BED);
-
-        BEDS = map.freeze();
     }
 }

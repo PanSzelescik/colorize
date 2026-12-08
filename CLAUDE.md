@@ -38,11 +38,11 @@ No tests exist in this project.
 
 ### Key Abstractions
 
-**`ColorizeEventHandler`** (`common/api/`) — Abstract base class instantiated per loader. Holds all `BaseBlockHandler` instances and dispatches right-click events. Each loader subclasses this (e.g., `ColorizeFabricHandler`).
+**`ColorizeEventHandler`** (`common/api/`) — Abstract base class instantiated per loader (e.g., `ColorizeFabricHandler`). Builds a `Reference2ObjectOpenHashMap<Block, BaseBlockHandler>` index at startup, so a right-click does one lookup by clicked block. Resolves the held item's dye color (`DataComponents.DYE`, then `c:dyes/<color>` tags). Rejects spectators/adventure (`player.mayBuild()`).
 
-**`BaseBlockHandler`** (`common/api/`) — Handles one category of colorable blocks (e.g., wool, concrete, beds). Contains a `RightClicker → Block` map (color → target block). On right-click, finds the old block in the map, finds the new block by item, and calls `level.setBlockAndUpdate()`.
+**`ColorizeHandlers`** (`common/handler/`) — Declarative list of all block/entity handlers. Add new colorable blocks here; config keys must match `ColorizeConfig.formatPath()` of the names in `ColorizeConfig`.
 
-**`RightClicker`** (`common/api/`) — Abstraction over "what item triggers the color change" — currently dye items (via `DataComponents.DYE`) and mossy conversion items.
+**`BaseBlockHandler`** (`common/api/`) — Handles one category of colorable blocks. Holds a `BlockMappings` (all member blocks + `DyeColor → Block` and `Item → Block` fastutil reference maps). Subclasses only for special replacement logic: `BlockEntityHandler` (copies block entity components — banners, shulker boxes) and `BedBlockHandler` (both halves).
 
 **`ColorizeConfig`** (`common/api/`) — JSON config loaded from the platform config dir. Controls per-handler enable/disable, sneaking requirement, and item consumption.
 

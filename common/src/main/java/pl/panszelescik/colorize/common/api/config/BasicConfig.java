@@ -45,10 +45,11 @@ public class BasicConfig implements ColorizeConfig {
         map.defaultReturnValue(false);
 
         var handlers = JsonUtils.getJsonObject(json, "handlers").orElseGet(JsonObject::new);
+        var consume = JsonUtils.getJsonObject(json, "consume").orElseGet(JsonObject::new);
         for (var name : this.handlersNames) {
             var key = ColorizeConfig.formatPath(name);
             map.put("handlers." + key, JsonUtils.getBoolean(handlers, key).orElse(true).booleanValue());
-            map.put("consume." + key, JsonUtils.getBoolean(handlers, key).orElse(true).booleanValue());
+            map.put("consume." + key, JsonUtils.getBoolean(consume, key).orElse(true).booleanValue());
         }
 
         var sneaking = JsonUtils.getJsonObject(json, "sneaking").orElseGet(JsonObject::new);
@@ -71,7 +72,7 @@ public class BasicConfig implements ColorizeConfig {
             var object = json;
             var splitted = entry.getKey().split("\\.");
 
-            for (int i = 0; i < splitted.length; i++) {
+            for (var i = 0; i < splitted.length; i++) {
                 var subKey = splitted[i];
 
                 if (i == splitted.length - 1) {
